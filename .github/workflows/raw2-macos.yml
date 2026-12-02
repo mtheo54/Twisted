@@ -171,6 +171,18 @@ jobs:
           path: RAW2-macOS-*.dmg
           compression-level: 0
 
+      - name: ABRASION Skin Studio seule (zip de l'app)
+        if: always()
+        run: ditto -c -k --keepParent "build/ABRASION Skin Studio.app" "ABRASION-Skin-Studio-macOS.zip" && ls -la ABRASION-Skin-Studio-macOS.zip
+
+      - name: ABRASION Skin Studio à télécharger
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABRASION-Skin-Studio-macOS
+          path: ABRASION-Skin-Studio-macOS.zip
+          compression-level: 0
+
       - name: Résultats
         if: always()
         uses: actions/upload-artifact@v4
