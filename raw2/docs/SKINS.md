@@ -17,7 +17,15 @@ RAW 2 pour l'installer.
 
 ## ABRASION Skin Studio
 
-`tools/skin-studio/ABRASION-Skin-Studio.html` (aussi dans le .dmg et le menu Démarrer sous Windows).
+Trois formes, le même studio :
+- **application de bureau** : `ABRASION-Skin-Studio.exe` (Windows, installée avec RAW 2, menu
+  Démarrer) et `ABRASION Skin Studio.app` (macOS, dans le .dmg). Le studio s'affiche dans une
+  fenêtre native (moteur web du système : WebView2, WebKit ; bibliothèque `third_party/webview`).
+  En plus : **INSTALLER DANS RAW 2** (copie directe dans `Documents/Raw 2/Skins`), ouverture et
+  enregistrement par les fenêtres du système. Code : `tools/skin-studio/app/`, cible CMake
+  `raw2_skin_studio` (page embarquée à la compilation) ;
+- **page autonome** : `tools/skin-studio/ABRASION-Skin-Studio.html`, dans un navigateur ;
+- **version en ligne** (claude.ai) : export en `.raw2skin.zip`.
 
 1. **Skin** : nom, auteur, un modèle de départ (VERRE NOIR, ALU GIVRÉ, ONIRIQUE, VIE NÉON).
 2. **Couleurs** : base (un des 6 thèmes), teinte de l'accent, châssis, cartes, écrans (opacité :

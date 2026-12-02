@@ -44,9 +44,11 @@ SKINS (HABILLAGE)
   - Un fichier .raw2skin glissé sur RAW 2 s'installe et s'applique (Documents\Raw 2\Skins).
   - FOND : glisse une image, un GIF animé ou une vidéo (MP4, MOV, AVI, WMV) sur RAW 2 ;
     VERRE : cartes en verre dépoli. Le thème PERSO choisit la couleur d'accent.
-  Pour créer tes skins : menu Démarrer > RAW 2 > ABRASION Skin Studio (s'ouvre dans le
-  navigateur, gratuit, hors ligne) : couleurs, fond (image, vidéo ou fond animé généré), verre,
-  place de chaque bloc, puis EXPORTER .raw2skin.
+  Pour créer tes skins : menu Démarrer > RAW 2 > ABRASION Skin Studio (application gratuite,
+  hors ligne) : couleurs, fond (image, vidéo ou fond animé généré), verre, place et taille de
+  chaque bloc sur une grille, puis INSTALLER DANS RAW 2 (le skin apparaît dans THÈME > SKIN) ou
+  ENREGISTRER pour le partager (.raw2skin). Elle utilise le moteur WebView2 de Windows 10 et 11 ;
+  s'il manque, le studio s'ouvre dans le navigateur.
 
 EN CAS DE SOUCI
   Contacte le support ONIRIQUE (https://onirique.store) et joins le fichier

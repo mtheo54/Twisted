@@ -20,6 +20,7 @@ option(RAW2_BUILD_PREVIEW "Appli RAW2Preview : l'interface et le son sans DAW" O
 option(RAW2_BUILD_TESTS "Tests du moteur" ON)
 option(RAW2_BUILD_TRAINER "Outil raw2_train : ré-entraîne les réseaux de l'IA" ON)
 option(RAW2_BUILD_AUDIT "Bancs d'audit (torture, course entre fils, fuzzing) : à compiler avec les sanitizers" OFF)
+option(RAW2_BUILD_SKIN_STUDIO "Application de bureau ABRASION Skin Studio (Windows, macOS)" ON)
 option(RAW2_DEPLOY "Copie RAW2.vst3 dans %CommonProgramFiles%\\VST3 après compilation (droits admin)" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -272,4 +273,51 @@ if(RAW2_BUILD_TESTS AND RAW2_BUILD_VST3)
     target_compile_options(raw2_host_test PRIVATE /utf-8 /permissive- /Zc:__cplusplus)
   endif()
   add_test(NAME raw2_host_test COMMAND raw2_host_test $<TARGET_FILE:raw2_vst3>)
+endif()
+
+# ---- ABRASION Skin Studio : le studio de skins en application de bureau ------------------------
+# La page du studio est embarquée ; le moteur web est celui du système (WebView2, WebKit), via
+# la bibliothèque webview (third_party/webview, MIT) et les en-têtes WebView2 (third_party/webview2).
+if(RAW2_BUILD_SKIN_STUDIO AND (WIN32 OR APPLE))
+  set(RAW2_STUDIO_HTML ${CMAKE_SOURCE_DIR}/tools/skin-studio/ABRASION-Skin-Studio.html)
+  set(RAW2_STUDIO_CPP ${CMAKE_BINARY_DIR}/generated/StudioPage.cpp)
+  add_custom_command(
+    OUTPUT ${RAW2_STUDIO_CPP}
+    COMMAND ${CMAKE_COMMAND} -DOUT=${RAW2_STUDIO_CPP} "-DFILES=${RAW2_STUDIO_HTML}" -P ${CMAKE_SOURCE_DIR}/cmake/EmbedFiles.cmake
+    DEPENDS ${RAW2_STUDIO_HTML} ${CMAKE_SOURCE_DIR}/cmake/EmbedFiles.cmake
+    COMMENT "Page du studio embarquée"
+    VERBATIM)
+  set(RAW2_STUDIO_SRC tools/skin-studio/app/SkinStudioApp.cpp ${RAW2_STUDIO_CPP})
+  if(WIN32)
+    list(APPEND RAW2_STUDIO_SRC tools/skin-studio/app/DialogsWin.cpp resources/skinstudio/skinstudio.rc)
+    add_executable(raw2_skin_studio WIN32 ${RAW2_STUDIO_SRC})
+    target_include_directories(raw2_skin_studio PRIVATE third_party/webview third_party/webview2)
+    target_compile_definitions(raw2_skin_studio PRIVATE UNICODE _UNICODE NOMINMAX)
+    target_link_libraries(raw2_skin_studio PRIVATE raw2_core advapi32 ole32 shell32 shlwapi user32 version comdlg32)
+    set_target_properties(raw2_skin_studio PROPERTIES OUTPUT_NAME "ABRASION-Skin-Studio" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    if(MINGW)
+      target_link_options(raw2_skin_studio PRIVATE -static -static-libgcc -static-libstdc++ -mwindows)
+    endif()
+    if(MSVC)
+      target_compile_options(raw2_skin_studio PRIVATE /utf-8)
+    endif()
+  else()
+    list(APPEND RAW2_STUDIO_SRC tools/skin-studio/app/DialogsMac.mm)
+    set_source_files_properties(tools/skin-studio/app/DialogsMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    add_executable(raw2_skin_studio MACOSX_BUNDLE ${RAW2_STUDIO_SRC})
+    target_include_directories(raw2_skin_studio PRIVATE third_party/webview)
+    target_link_libraries(raw2_skin_studio PRIVATE raw2_core "-framework Cocoa" "-framework WebKit")
+    set_target_properties(raw2_skin_studio PROPERTIES
+      OUTPUT_NAME "ABRASION Skin Studio"
+      MACOSX_BUNDLE_BUNDLE_NAME "ABRASION Skin Studio"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "dev.abrasion.skinstudio"
+      MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+      MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+      MACOSX_BUNDLE_ICON_FILE "SkinStudio.icns")
+    # icône : resources/skinstudio/SkinStudio.icns si elle existe (produite en CI par iconutil)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/resources/skinstudio/SkinStudio.icns)
+      target_sources(raw2_skin_studio PRIVATE resources/skinstudio/SkinStudio.icns)
+      set_source_files_properties(resources/skinstudio/SkinStudio.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    endif()
+  endif()
 endif()

@@ -65,6 +65,15 @@ jobs:
           name: raw2-bank
           path: bank
 
+      - name: Icône de ABRASION Skin Studio
+        run: |
+          mkdir -p ss.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s raw2/resources/skinstudio/icon-1024.png --out ss.iconset/icon_${s}x${s}.png >/dev/null
+            sips -z $((s*2)) $((s*2)) raw2/resources/skinstudio/icon-1024.png --out ss.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
+          iconutil -c icns ss.iconset -o raw2/resources/skinstudio/SkinStudio.icns
+
       - name: Configure (universel arm64 + x86_64)
         run: cmake -S raw2 -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DRAW2_BUILD_TRAINER=OFF
 
@@ -79,6 +88,8 @@ jobs:
           lipo -info build/VST3/RAW2.vst3/Contents/MacOS/RAW2 build/AU/RAW2.component/Contents/MacOS/RAW2 | tee lipo.log
           codesign --force --deep --sign - build/VST3/RAW2.vst3
           codesign --force --deep --sign - build/AU/RAW2.component
+          codesign --force --deep --sign - "build/ABRASION Skin Studio.app"
+          lipo -info "build/ABRASION Skin Studio.app/Contents/MacOS/ABRASION Skin Studio" | tee -a lipo.log
           codesign -dv build/AU/RAW2.component 2>&1 | tee -a lipo.log
 
       - name: Validation Audio Unit (auval)
@@ -106,9 +117,15 @@ jobs:
           # skin d'usine avec fond vidéo (AVFoundation) et verre
           RAW2_SNAP_PRESET=5 RAW2_SNAP_SKIN="$PWD/raw2/resources/factory/Skins/VERRE NOIR" snap shots/skin.png 0 0
           RAW2_SNAP_PRESET=5 RAW2_SNAP_SKIN="$PWD/raw2/resources/factory/Skins/ALU GIVRÉ" snap shots/skin2.png 4 0
+          # ABRASION Skin Studio : l'application s'ouvre et affiche le studio (capture de l'écran)
+          "build/ABRASION Skin Studio.app/Contents/MacOS/ABRASION Skin Studio" & APP=$!
+          sleep 12
+          if kill -0 $APP 2>/dev/null; then echo "Skin Studio : lancé"; else echo "Skin Studio : arrêté"; fi
+          screencapture -x shots/studio-app.png || true
+          kill $APP 2>/dev/null || true
           ls -la shots
           # aperçus réduits imprimés dans le journal (lisibles sans télécharger l'artefact)
-          for f in tab0 tab8 theme4 fond skin skin2; do
+          for f in tab0 skin studio-app; do
             [ -f shots/$f.png ] || continue
             sips -Z 960 -s format jpeg -s formatOptions 45 shots/$f.png --out /tmp/$f.jpg >/dev/null
             echo "IMG-BEGIN $f"; base64 -b 4000 -i /tmp/$f.jpg; echo "IMG-END $f"
@@ -142,7 +159,7 @@ jobs:
           cp "Installer RAW 2.pkg" dmg/
           cp -R build/VST3/RAW2.vst3 build/AU/RAW2.component "dmg/Installation manuelle/"
           cp raw2/packaging/mac/LISEZ-MOI.txt dmg/
-          cp raw2/tools/skin-studio/ABRASION-Skin-Studio.html "dmg/ABRASION Skin Studio.html"
+          cp -R "build/ABRASION Skin Studio.app" dmg/
           hdiutil create -volname "RAW 2" -srcfolder dmg -ov -format UDZO "RAW2-macOS-$VER.dmg"
           ls -la *.dmg
 

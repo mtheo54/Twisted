@@ -1,0 +1,26 @@
+// Icône et informations de version de ABRASION Skin Studio (Windows)
+#include <windows.h>
+1 ICON "icon.ico"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040C04B0"
+    BEGIN
+      VALUE "CompanyName", "ABRASION"
+      VALUE "FileDescription", "ABRASION Skin Studio - skins pour RAW 2"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "ProductName", "ABRASION Skin Studio"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "OriginalFilename", "ABRASION-Skin-Studio.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x040C, 1200
+  END
+END

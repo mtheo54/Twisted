@@ -121,6 +121,7 @@ footer b{color:var(--ink)}
   <span class="spacer"></span>
   <button class="btn" id="bNew" title="Repartir de zéro">Nouveau</button>
   <button class="btn" id="bOpen" title="Ouvrir un .raw2skin pour le modifier">Ouvrir</button>
+  <button class="btn" id="bInstall" hidden title="Installe le skin dans RAW 2 (Documents/Raw 2/Skins) : il apparaît dans THÈME › SKIN">Installer dans RAW 2</button>
   <button class="btn acc" id="bExport">Exporter .raw2skin</button>
   <input type="file" id="fOpen" accept=".raw2skin,.zip" hidden>
 </header>
@@ -799,7 +800,7 @@ function buildSide(){
   const fondKids = [kinds];
   if (S.bg.kind === "file") {
     const inp = h("input", {type:"file", accept:"image/*,video/*,.mov,.m4v", hidden:true, onchange:e => e.target.files[0] && loadMedia(e.target.files[0])});
-    const dz = h("div", {class:"drop", onclick:() => inp.click()}, file ? `${file.name} · ${file.w}×${file.h}${file.video ? " · vidéo " + file.dur.toFixed(1) + " s" : ""} · ${(file.bytes.byteLength/1e6).toFixed(1)} Mo` : "Glisse une image ou une vidéo ici, ou clique",
+    const dz = h("div", {class:"drop", onclick:() => NATIVE ? nativeOpen("media") : inp.click()}, file ? `${file.name} · ${file.w}×${file.h}${file.video ? " · vidéo " + file.dur.toFixed(1) + " s" : ""} · ${(file.bytes.byteLength/1e6).toFixed(1)} Mo` : "Glisse une image ou une vidéo ici, ou clique",
       h("br"), h("span", {class:"info"}, "PNG · JPG · GIF animé · WEBP · MP4 · MOV"));
     ["dragover", "dragenter"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
     ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("over")));
@@ -1021,14 +1022,34 @@ function skinJson(bgName){
     glass:{on:S.glass.on, flou:+S.glass.flou.toFixed(3), teinte:+S.glass.teinte.toFixed(3), reflet:+S.glass.reflet.toFixed(3)},
     cards:{opacite:+S.cards.toFixed(3)}, layout, hidden:[...S.hidden], studio:{bg:S.bg.kind === "gen" ? S.bg.gen : null, cells:S.cells || {}}};
 }
-async function exportSkin(){
-  const btn = $("#bExport"); btn.disabled = true; const label = btn.textContent;
+// application de bureau (ABRASION Skin Studio.exe / .app) : fonctions natives liées par webview
+const NATIVE = typeof window.raw2Install === "function" && typeof window.raw2SaveAs === "function";
+function bytesToB64(u8){ let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToBytes(b){ const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function nativeOpen(kind){
+  try {
+    const r = await window.raw2Open(kind); if (!r || !r.ok) return;
+    const ext = (r.name.split(".").pop() || "").toLowerCase();
+    const type = {png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", gif:"image/gif", webp:"image/webp", bmp:"image/bmp", mp4:"video/mp4", m4v:"video/mp4", mov:"video/quicktime"}[ext] || "";
+    const f = new File([b64ToBytes(r.data)], r.name, {type});
+    if (kind === "skin") openSkin(f); else loadMedia(f);
+  } catch (e) { toast("ouverture impossible : " + e); }
+}
+async function exportSkin(mode){
+  const btn = mode === "install" ? $("#bInstall") : $("#bExport"); btn.disabled = true; const label = btn.textContent;
   try {
     const bg = await backgroundFile(p => btn.textContent = "GIF " + Math.round(p*100) + " %");
     const entries = [{name:"skin.json", data:new TextEncoder().encode(JSON.stringify(skinJson(bg && bg.name), null, 2))}];
     if (bg) entries.push(bg);
     const fname = (S.name.trim() || "skin").replace(/[<>:"/\\|?*\x00-\x1f]/g, "") + ".raw2skin";
     const zip = zipStore(entries);
+    if (NATIVE) {   // application : installation directe dans RAW 2, ou enregistrement où l'on veut
+      const b64 = bytesToB64(new Uint8Array(await zip.arrayBuffer()));
+      const r = mode === "install" ? await window.raw2Install(S.name.trim() || "skin", b64) : await window.raw2SaveAs(fname, b64);
+      if (r && r.ok) toast(mode === "install" ? "installé dans RAW 2 · choisis-le dans THÈME › SKIN (ou rouvre la fenêtre de RAW 2)" : "enregistré · " + (zip.size/1e6).toFixed(1) + " Mo");
+      else if (r && r.message !== "annulé") toast("impossible : " + (r ? r.message : "?"));
+      btn.disabled = false; btn.textContent = label; return;
+    }
     // page publiée sur claude.ai : l'enregistrement passe par la plateforme, qui n'accepte que .zip
     // (RAW 2 lit aussi les skins .zip) ; fichier ouvert directement : téléchargement classique
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
@@ -1066,8 +1087,10 @@ let toastT = 0;
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); }
 function save(){ try { localStorage.setItem("abrasion-skin-studio", JSON.stringify(S)); } catch (e) {} }
 function restore(){ try { const s = JSON.parse(localStorage.getItem("abrasion-skin-studio") || "null"); if (s && s.bg && s.glass) { S = {...DEF(), ...s}; if (!Array.isArray(S.hidden)) S.hidden = []; if (!S.cells || typeof S.cells !== "object") S.cells = {}; if (S.bg.kind === "file") S.bg.kind = "none"; } } catch (e) {} }
-$("#bExport").onclick = exportSkin;
-$("#bOpen").onclick = () => $("#fOpen").click();
+$("#bExport").onclick = () => exportSkin("save");
+$("#bInstall").onclick = () => exportSkin("install");
+$("#bOpen").onclick = () => NATIVE ? nativeOpen("skin") : $("#fOpen").click();
+if (NATIVE) { $("#bInstall").hidden = false; $("#bInstall").classList.add("acc"); $("#bExport").classList.remove("acc"); $("#bExport").textContent = "Enregistrer…"; }
 $("#fOpen").onchange = e => e.target.files[0] && openSkin(e.target.files[0]);
 $("#bNew").onclick = () => { S = fresh(); file = null; lifeState = null; recolorCache.clear(); dirty = true; save(); buildSide(); toast("nouveau skin"); };
 $("#tOutline").onclick = e => { outline = !outline; e.target.classList.toggle("on", outline); dirty = true; };

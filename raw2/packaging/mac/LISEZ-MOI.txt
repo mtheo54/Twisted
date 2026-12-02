@@ -48,9 +48,12 @@ Bouton à côté du logo > panneau THÈME :
 - Un fichier .raw2skin glissé sur RAW 2 s'installe et s'applique (~/Documents/Raw 2/Skins).
 - FOND : glisser une image, un GIF animé ou une vidéo (MP4, MOV) sur RAW 2 ; VERRE : cartes en
   verre dépoli. Le thème PERSO choisit la couleur d'accent.
-Pour créer ses skins : « ABRASION Skin Studio.html » (dans l'image disque), à ouvrir dans un
-navigateur. Gratuit, hors ligne : couleurs, fond (image, vidéo ou fond animé généré), verre et
-place de chaque bloc, puis EXPORTER .raw2skin.
+Pour créer ses skins : l'application « ABRASION Skin Studio » (dans l'image disque) : la glisser
+dans Applications. Elle n'est pas signée par un compte développeur Apple : la première fois,
+clic droit sur l'application > Ouvrir > Ouvrir (ou Réglages Système > Confidentialité et sécurité
+> « Ouvrir quand même »). Gratuite, hors ligne : couleurs, fond (image, vidéo ou fond animé
+généré), verre, place et taille de chaque bloc sur une grille, puis INSTALLER DANS RAW 2 (le skin
+apparaît dans THÈME > SKIN) ou ENREGISTRER pour le partager (.raw2skin).
 
 En cas de souci
 ---------------
